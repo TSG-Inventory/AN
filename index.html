@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TSG Q1 2026 · Sales Performance Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:         #080c12;
+    --panel:      #0f1520;
+    --card:       #141c2a;
+    --border:     #1d2840;
+    --border2:    #243050;
+    --gold:       #c9a84c;
+    --gold2:      #e8c878;
+    --text:       #dde4f0;
+    --sub:        #6b7a99;
+    --sub2:       #4a5570;
+    --green:      #3fb950;
+    --green-dim:  #1a3325;
+    --red:        #f85149;
+    --red-dim:    #3a1515;
+    --amber:      #f0883e;
+    --amber-dim:  #3a2210;
+    --blue:       #58a6ff;
+    --blue-dim:   #0d2040;
+    --purple:     #b678f7;
+    --teal:       #39d0c6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 13px; min-height: 100vh; }
+
+  /* ── HEADER ── */
+  .site-header {
+    background: linear-gradient(135deg, #0f1a2e 0%, #0a1020 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .site-header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px; font-weight: 600; letter-spacing: 0.02em;
+    color: var(--gold2);
+  }
+  .site-header h1 span { color: var(--sub); font-weight: 400; font-size: 20px; }
+  .header-meta { color: var(--sub); font-size: 11px; text-align: right; }
+  .header-meta strong { color: var(--gold); display: block; font-size: 13px; }
+
+  /* ── TABS ── */
+  .tabs { background: var(--panel); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; gap: 0; }
+  .tab-btn {
+    padding: 14px 22px; cursor: pointer; border: none; background: none;
+    color: var(--sub); font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    border-bottom: 2px solid transparent; transition: all .2s; letter-spacing: 0.05em; white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--gold2); border-bottom-color: var(--gold); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── SUMMARY ── */
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 28px 32px 0; }
+  .rep-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 22px 24px; position: relative; overflow: hidden;
+  }
+  .rep-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+  .rep-card.rank2::before { background: linear-gradient(90deg, #adb8c8, transparent); }
+  .rep-card.rank3::before { background: linear-gradient(90deg, #c47a3a, transparent); }
+  .rep-name {
+    font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 600;
+    color: var(--text); margin-bottom: 4px;
+  }
+  .rep-rank { font-size: 10px; color: var(--sub); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 18px; }
+  .kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .kpi { }
+  .kpi-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--sub); margin-bottom: 3px; }
+  .kpi-val { font-size: 20px; font-weight: 600; color: var(--text); }
+  .kpi-val.green { color: var(--green); }
+  .kpi-val.red { color: var(--red); }
+  .kpi-val.gold { color: var(--gold2); }
+  .kpi-small { font-size: 13px; }
+  .acct-counts { display: flex; gap: 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .acct-count span { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--sub); display: block; }
+  .acct-count strong { font-size: 16px; }
+  .acct-count.up strong { color: var(--green); }
+  .acct-count.down strong { color: var(--red); }
+  .callout-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .callout-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .callout-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--sub); }
+  .callout-acct { font-size: 11px; color: var(--text); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .callout-val { font-size: 12px; font-weight: 600; }
+  .callout-val.pos { color: var(--green); }
+  .callout-val.neg { color: var(--red); }
+
+  /* Team total card */
+  .team-total {
+    margin: 16px 32px 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 20px 28px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;
+  }
+  .tt-item .tt-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--sub); margin-bottom: 4px; }
+  .tt-item .tt-val { font-size: 22px; font-weight: 600; color: var(--gold2); }
+  .tt-item .tt-sub { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+  /* ranking table */
+  .ranking-section { margin: 20px 32px 28px; }
+  .ranking-section h3 { font-family: 'Cormorant Garamond', serif; font-size: 16px; color: var(--sub); margin-bottom: 12px; letter-spacing: 0.05em; }
+  .rank-table { width: 100%; border-collapse: collapse; }
+  .rank-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--sub); padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  .rank-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .rank-table tr:last-child td { border-bottom: none; }
+  .rank-badge { display: inline-block; width: 22px; height: 22px; border-radius: 50%; text-align: center; line-height: 22px; font-size: 11px; font-weight: 600; }
+  .rank-1 { background: #c9a84c22; color: var(--gold); border: 1px solid var(--gold); }
+  .rank-2 { background: #adb8c822; color: #adb8c8; border: 1px solid #adb8c8; }
+  .rank-3 { background: #c47a3a22; color: #c47a3a; border: 1px solid #c47a3a; }
+
+  /* ── ACCOUNT TABLE ── */
+  .rep-panel-inner { padding: 24px 32px; }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .panel-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600; color: var(--gold2); }
+  .panel-subtitle { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .search-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 4px;
+    color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    padding: 7px 12px; width: 220px; outline: none;
+  }
+  .search-box:focus { border-color: var(--gold); }
+  .search-box::placeholder { color: var(--sub2); }
+
+  .filter-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border);
+    background: none; color: var(--sub); font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; cursor: pointer; transition: all .15s; letter-spacing: 0.06em;
+  }
+  .filter-btn:hover { border-color: var(--sub); color: var(--text); }
+  .filter-btn.active { background: var(--gold); border-color: var(--gold); color: #0a0e13; font-weight: 600; }
+  .filter-btn.f-star.active    { background: var(--gold); border-color: var(--gold); color: #000; }
+  .filter-btn.f-strong.active  { background: var(--green); border-color: var(--green); color: #000; }
+  .filter-btn.f-watch.active   { background: var(--amber); border-color: var(--amber); color: #000; }
+  .filter-btn.f-risk.active    { background: var(--red); border-color: var(--red); color: #fff; }
+  .filter-btn.f-new.active     { background: var(--blue); border-color: var(--blue); color: #000; }
+  .filter-btn.f-zero.active    { background: #555; border-color: #555; color: #fff; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+  table.acct-table { width: 100%; border-collapse: collapse; }
+  table.acct-table thead th {
+    background: var(--panel); padding: 10px 12px; text-align: left;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--sub);
+    border-bottom: 1px solid var(--border2); white-space: nowrap; cursor: pointer;
+    user-select: none; position: sticky; top: 0; z-index: 10;
+  }
+  table.acct-table thead th:hover { color: var(--text); }
+  table.acct-table thead th.sort-asc::after { content: ' ▲'; }
+  table.acct-table thead th.sort-desc::after { content: ' ▼'; }
+  table.acct-table tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  table.acct-table tbody tr:hover { background: #ffffff08; }
+  table.acct-table tbody tr.hidden { display: none; }
+  table.acct-table tbody tr.tier-zero { opacity: 0.45; }
+  table.acct-table tbody td { padding: 9px 12px; vertical-align: middle; }
+
+  .acct-name { font-size: 12px; color: var(--text); max-width: 220px; }
+  .acct-name small { display: block; font-size: 10px; color: var(--sub2); margin-top: 2px; }
+  .type-tag {
+    display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 3px;
+    margin-left: 4px; font-weight: 600; letter-spacing: 0.05em; vertical-align: middle;
+  }
+  .tag-ws  { background: #1a2840; color: #58a6ff; border: 1px solid #1a3860; }
+  .tag-gg  { background: #1a3025; color: #3fb950; border: 1px solid #1a4030; }
+  .tag-d2c { background: #2a1a40; color: #b678f7; border: 1px solid #3a1a60; }
+  .tag-ind { background: #2a2010; color: var(--gold); border: 1px solid #3a3010; }
+
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .num.pos { color: var(--green); }
+  .num.neg { color: var(--red); }
+  .num.neutral { color: var(--sub); }
+  .num.new { color: var(--blue); }
+
+  /* Tier badges */
+  .tier-badge {
+    display: inline-block; font-size: 9px; font-weight: 600; padding: 2px 8px;
+    border-radius: 20px; letter-spacing: 0.06em; white-space: nowrap;
+  }
+  .tier-star    { background: #c9a84c25; color: var(--gold2); border: 1px solid #c9a84c50; }
+  .tier-strong  { background: #3fb95020; color: var(--green); border: 1px solid #3fb95050; }
+  .tier-ontrack { background: #ffffff10; color: #adb8c8; border: 1px solid #adb8c840; }
+  .tier-watch   { background: #f0883e20; color: var(--amber); border: 1px solid #f0883e50; }
+  .tier-risk    { background: #f8514920; color: var(--red); border: 1px solid #f8514950; }
+  .tier-new     { background: #58a6ff20; color: var(--blue); border: 1px solid #58a6ff50; }
+  .tier-churned { background: #55000020; color: #ff6b6b; border: 1px solid #88000050; }
+  .tier-inactive{ background: #ffffff08; color: var(--sub2); border: 1px solid var(--border); }
+
+  /* Budget bar */
+  .bgt-wrap { display: flex; align-items: center; gap: 8px; }
+  .bgt-bar { width: 60px; height: 5px; background: #1d2840; border-radius: 3px; flex-shrink: 0; overflow: hidden; }
+  .bgt-fill { height: 100%; border-radius: 3px; }
+  .bgt-pct  { font-size: 11px; white-space: nowrap; }
+  .bgt-pct.over { color: var(--green); }
+  .bgt-pct.near { color: var(--amber); }
+  .bgt-pct.under{ color: var(--red); }
+  .bgt-pct.na   { color: var(--sub2); }
+
+  /* Footer */
+  .table-footer { padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--border2); display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--sub); }
+  .totals-row td { background: #0f1520 !important; font-weight: 600; border-top: 2px solid var(--border2) !important; }
+
+  /* Notes chip */
+  .note-chip { font-size: 9px; background: #2a1a00; color: var(--amber); border: 1px solid #3a2a00; border-radius: 3px; padding: 1px 5px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    .team-total { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div>
+    <h1>TRUE SPEC GOLF <span>· Q1 2026 Sales Performance</span></h1>
+  </div>
+  <div class="header-meta">
+    <strong>Q1 2026 vs Q1 2025</strong>
+    Account-Level Rep Analysis &nbsp;·&nbsp; All figures at sell-through
+  </div>
+</header>
+
+<!-- TABS -->
+<nav class="tabs">
+  <button class="tab-btn active" onclick="showTab('summary')">TEAM SUMMARY</button>
+  <button class="tab-btn" onclick="showTab('blake')">BLAKE SMITH</button>
+  <button class="tab-btn" onclick="showTab('jordan')">JORDAN ANDRUS</button>
+  <button class="tab-btn" onclick="showTab('cody')">CODY CONRAD</button>
+</nav>
+
+<!-- ══════════════════════════════════════════════════ SUMMARY -->
+<div id="tab-summary" class="tab-panel active">
+
+  <div class="summary-grid">
+    <!-- BLAKE -->
+    <div class="rep-card rank1">
+      <div class="rep-name">Blake Smith</div>
+      <div class="rep-rank">🥇 Rank #1 · Sales · Growth · Budget Attainment</div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-label">QTD Sales</div><div class="kpi-val gold">$441K</div></div>
+        <div class="kpi"><div class="kpi-label">vs PY QTD</div><div class="kpi-val green">+$204K</div></div>
+        <div class="kpi"><div class="kpi-label">YoY Growth</div><div class="kpi-val green kpi-small">+86.1%</div></div>
+        <div class="kpi"><div class="kpi-label">% to Budget</div><div class="kpi-val green kpi-small">118.7%</div></div>
+      </div>
+      <div class="acct-counts">
+        <div class="acct-count"><span>Active</span><strong>70</strong></div>
+        <div class="acct-count up"><span>Up</span><strong>56</strong></div>
+        <div class="acct-count down"><span>Down</span><strong>27</strong></div>
+      </div>
+      <div class="callout-section">
+        <div class="callout-row"><span class="callout-label">Top Gainer</span><span class="callout-acct">True Spec Golf WS</span><span class="callout-val pos">+$65K</span></div>
+        <div class="callout-row"><span class="callout-label">Top Decliner</span><span class="callout-acct">Chris Cote's Golf Shop</span><span class="callout-val neg">−$14.5K</span></div>
+        <div class="callout-row"><span class="callout-label">Largest Acct</span><span class="callout-acct">True Spec Golf WS</span><span class="callout-val pos">$102K</span></div>
+      </div>
+    </div>
+
+    <!-- JORDAN -->
+    <div class="rep-card rank2">
+      <div class="rep-name">Jordan Andrus</div>
+      <div class="rep-rank">🥈 Rank #2 · Sales & Growth · #3 Budget Attainment</div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-label">QTD Sales</div><div class="kpi-val gold">$398K</div></div>
+        <div class="kpi"><div class="kpi-label">vs PY QTD</div><div class="kpi-val green">+$106K</div></div>
+        <div class="kpi"><div class="kpi-label">YoY Growth</div><div class="kpi-val green kpi-small">+36.5%</div></div>
+        <div class="kpi"><div class="kpi-label">% to Budget</div><div class="kpi-val green kpi-small">107.0%</div></div>
+      </div>
+      <div class="acct-counts">
+        <div class="acct-count"><span>Active</span><strong>104</strong></div>
+        <div class="acct-count up"><span>Up</span><strong>67</strong></div>
+        <div class="acct-count down"><span>Down</span><strong>49</strong></div>
+      </div>
+      <div class="callout-section">
+        <div class="callout-row"><span class="callout-label">Top Gainer</span><span class="callout-acct">Fairway Golf San Diego</span><span class="callout-val pos">+$34K</span></div>
+        <div class="callout-row"><span class="callout-label">Top Decliner</span><span class="callout-acct">The Golf Lab</span><span class="callout-val neg">−$21.6K</span></div>
+        <div class="callout-row"><span class="callout-label">Largest Acct</span><span class="callout-acct">Fairway Golf San Diego</span><span class="callout-val pos">$55.5K</span></div>
+      </div>
+    </div>
+
+    <!-- CODY -->
+    <div class="rep-card rank3">
+      <div class="rep-name">Cody Conrad</div>
+      <div class="rep-rank">🥉 Rank #3 · Sales · #2 Budget Attainment · ⚠️ Negative Growth</div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-label">QTD Sales</div><div class="kpi-val gold">$364K</div></div>
+        <div class="kpi"><div class="kpi-label">vs PY QTD</div><div class="kpi-val red">−$35.5K</div></div>
+        <div class="kpi"><div class="kpi-label">YoY Growth</div><div class="kpi-val red kpi-small">−8.9%</div></div>
+        <div class="kpi"><div class="kpi-label">% to Budget</div><div class="kpi-val green kpi-small">98.0%</div></div>
+      </div>
+      <div class="acct-counts">
+        <div class="acct-count"><span>Active</span><strong>18</strong></div>
+        <div class="acct-count up"><span>Up</span><strong>17</strong></div>
+        <div class="acct-count down"><span>Down</span><strong>11</strong></div>
+      </div>
+      <div class="callout-section">
+        <div class="callout-row"><span class="callout-label">Top Gainer</span><span class="callout-acct">Project Swing LLC</span><span class="callout-val pos">+$54K</span></div>
+        <div class="callout-row"><span class="callout-label">Top Decliner</span><span class="callout-acct">Golf Galaxy</span><span class="callout-val neg">−$87.3K</span></div>
+        <div class="callout-row"><span class="callout-label">Largest Acct</span><span class="callout-acct">Club Champion HQ</span><span class="callout-val pos">$135K</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEAM TOTAL -->
+  <div class="team-total">
+    <div class="tt-item"><div class="tt-label">Team QTD Sales</div><div class="tt-val">$1.203M</div><div class="tt-sub">Q1 2026</div></div>
+    <div class="tt-item"><div class="tt-label">vs PY QTD</div><div class="tt-val" style="color:var(--green)">+$275K</div><div class="tt-sub">+29.6% YoY</div></div>
+    <div class="tt-item"><div class="tt-label">% to Budget</div><div class="tt-val">146.1%</div><div class="tt-sub">Existing Acct Budget</div></div>
+    <div class="tt-item"><div class="tt-label">Accounts</div><div class="tt-val">227</div><div class="tt-sub">140 up · 87 down</div></div>
+  </div>
+
+  <!-- RANKING TABLE -->
+  <div class="ranking-section">
+    <h3>Rep Rankings</h3>
+    <div class="table-wrap">
+      <table class="rank-table">
+        <thead>
+          <tr>
+            <th>Rep</th><th>QTD Sales</th><th>vs PY ($)</th><th>Growth %</th><th>% to Bgt</th><th>Sales Rank</th><th>Growth Rank</th><th>Budget Rank</th><th>Accts Up</th><th>Accts Down</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Blake Smith</strong></td>
+            <td class="num">$441,273</td>
+            <td class="num pos">+$204,194</td>
+            <td class="num pos">+86.1%</td>
+            <td class="num pos">118.7%</td>
+            <td><span class="rank-badge rank-1">1</span></td>
+            <td><span class="rank-badge rank-1">1</span></td>
+            <td><span class="rank-badge rank-1">1</span></td>
+            <td style="color:var(--green)">56</td><td style="color:var(--red)">27</td>
+          </tr>
+          <tr>
+            <td><strong>Jordan Andrus</strong></td>
+            <td class="num">$397,834</td>
+            <td class="num pos">+$106,322</td>
+            <td class="num pos">+36.5%</td>
+            <td class="num pos">107.0%</td>
+            <td><span class="rank-badge rank-2">2</span></td>
+            <td><span class="rank-badge rank-2">2</span></td>
+            <td><span class="rank-badge rank-3">3</span></td>
+            <td style="color:var(--green)">67</td><td style="color:var(--red)">49</td>
+          </tr>
+          <tr>
+            <td><strong>Cody Conrad</strong></td>
+            <td class="num">$364,176</td>
+            <td class="num neg">−$35,471</td>
+            <td class="num neg">−8.9%</td>
+            <td class="num" style="color:var(--amber)">98.0%</td>
+            <td><span class="rank-badge rank-3">3</span></td>
+            <td><span class="rank-badge rank-3">3</span></td>
+            <td><span class="rank-badge rank-2">2</span></td>
+            <td style="color:var(--green)">17</td><td style="color:var(--red)">11</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════ REP PANELS -->
+<div id="tab-blake" class="tab-panel">
+  <div class="rep-panel-inner">
+    <div class="panel-header">
+      <div><div class="panel-title">Blake Smith — Account Detail</div><div class="panel-subtitle">Q1 2026 · 83 accounts · $441,273 QTD</div></div>
+      <div class="controls">
+        <input class="search-box" type="text" placeholder="Search accounts…" oninput="filterTable('blake',this.value)">
+        <div class="filter-btns" id="filters-blake">
+          <button class="filter-btn active" onclick="setFilter('blake','all',this)">ALL</button>
+          <button class="filter-btn f-star"    onclick="setFilter('blake','star',this)">⭐ STAR</button>
+          <button class="filter-btn f-strong"  onclick="setFilter('blake','strong',this)">📈 STRONG</button>
+          <button class="filter-btn f-watch"   onclick="setFilter('blake','watch',this)">⚠️ WATCH</button>
+          <button class="filter-btn f-risk"    onclick="setFilter('blake','risk',this)">🔴 AT RISK</button>
+          <button class="filter-btn f-new"     onclick="setFilter('blake','new',this)">✨ NEW</button>
+          <button class="filter-btn f-zero"    onclick="setFilter('blake','churned',this)">💀 CHURNED</button>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="acct-table" id="table-blake">
+        <thead><tr>
+          <th onclick="sortTable('blake',0)">Account</th>
+          <th onclick="sortTable('blake',1)" style="text-align:right">Q1 Sales</th>
+          <th onclick="sortTable('blake',2)" style="text-align:right">PY Q1</th>
+          <th onclick="sortTable('blake',3)" style="text-align:right">$ Chg</th>
+          <th onclick="sortTable('blake',4)" style="text-align:right">% Chg</th>
+          <th onclick="sortTable('blake',5)">vs Budget</th>
+          <th onclick="sortTable('blake',6)" style="text-align:right">FY25 Total</th>
+          <th onclick="sortTable('blake',7)">Tier</th>
+        </tr></thead>
+        <tbody id="tbody-blake"></tbody>
+      </table>
+      <div class="table-footer"><span id="count-blake"></span><span style="color:var(--sub2)">Click column headers to sort</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-jordan" class="tab-panel">
+  <div class="rep-panel-inner">
+    <div class="panel-header">
+      <div><div class="panel-title">Jordan Andrus — Account Detail</div><div class="panel-subtitle">Q1 2026 · 116 accounts · $397,834 QTD</div></div>
+      <div class="controls">
+        <input class="search-box" type="text" placeholder="Search accounts…" oninput="filterTable('jordan',this.value)">
+        <div class="filter-btns" id="filters-jordan">
+          <button class="filter-btn active" onclick="setFilter('jordan','all',this)">ALL</button>
+          <button class="filter-btn f-star"    onclick="setFilter('jordan','star',this)">⭐ STAR</button>
+          <button class="filter-btn f-strong"  onclick="setFilter('jordan','strong',this)">📈 STRONG</button>
+          <button class="filter-btn f-watch"   onclick="setFilter('jordan','watch',this)">⚠️ WATCH</button>
+          <button class="filter-btn f-risk"    onclick="setFilter('jordan','risk',this)">🔴 AT RISK</button>
+          <button class="filter-btn f-new"     onclick="setFilter('jordan','new',this)">✨ NEW</button>
+          <button class="filter-btn f-zero"    onclick="setFilter('jordan','churned',this)">💀 CHURNED</button>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="acct-table" id="table-jordan">
+        <thead><tr>
+          <th onclick="sortTable('jordan',0)">Account</th>
+          <th onclick="sortTable('jordan',1)" style="text-align:right">Q1 Sales</th>
+          <th onclick="sortTable('jordan',2)" style="text-align:right">PY Q1</th>
+          <th onclick="sortTable('jordan',3)" style="text-align:right">$ Chg</th>
+          <th onclick="sortTable('jordan',4)" style="text-align:right">% Chg</th>
+          <th onclick="sortTable('jordan',5)">vs Budget</th>
+          <th onclick="sortTable('jordan',6)" style="text-align:right">FY25 Total</th>
+          <th onclick="sortTable('jordan',7)">Tier</th>
+        </tr></thead>
+        <tbody id="tbody-jordan"></tbody>
+      </table>
+      <div class="table-footer"><span id="count-jordan"></span><span style="color:var(--sub2)">Click column headers to sort</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-cody" class="tab-panel">
+  <div class="rep-panel-inner">
+    <div class="panel-header">
+      <div><div class="panel-title">Cody Conrad — Account Detail</div><div class="panel-subtitle">Q1 2026 · 28 accounts · $364,176 QTD</div></div>
+      <div class="controls">
+        <input class="search-box" type="text" placeholder="Search accounts…" oninput="filterTable('cody',this.value)">
+        <div class="filter-btns" id="filters-cody">
+          <button class="filter-btn active" onclick="setFilter('cody','all',this)">ALL</button>
+          <button class="filter-btn f-star"    onclick="setFilter('cody','star',this)">⭐ STAR</button>
+          <button class="filter-btn f-strong"  onclick="setFilter('cody','strong',this)">📈 STRONG</button>
+          <button class="filter-btn f-watch"   onclick="setFilter('cody','watch',this)">⚠️ WATCH</button>
+          <button class="filter-btn f-risk"    onclick="setFilter('cody','risk',this)">🔴 AT RISK</button>
+          <button class="filter-btn f-new"     onclick="setFilter('cody','new',this)">✨ NEW</button>
+          <button class="filter-btn f-zero"    onclick="setFilter('cody','churned',this)">💀 CHURNED</button>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="acct-table" id="table-cody">
+        <thead><tr>
+          <th onclick="sortTable('cody',0)">Account</th>
+          <th onclick="sortTable('cody',1)" style="text-align:right">Q1 Sales</th>
+          <th onclick="sortTable('cody',2)" style="text-align:right">PY Q1</th>
+          <th onclick="sortTable('cody',3)" style="text-align:right">$ Chg</th>
+          <th onclick="sortTable('cody',4)" style="text-align:right">% Chg</th>
+          <th onclick="sortTable('cody',5)">vs Budget</th>
+          <th onclick="sortTable('cody',6)" style="text-align:right">FY25 Total</th>
+          <th onclick="sortTable('cody',7)">Tier</th>
+        </tr></thead>
+        <tbody id="tbody-cody"></tbody>
+      </table>
+      <div class="table-footer"><span id="count-cody"></span><span style="color:var(--sub2)">Click column headers to sort</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════ DATA
+// Fields: [name, type, q1, py, budget, pyTotal, notes]
+// type: WS=Wholesale, GG=Green Grass, D2C=Direct2Consumer, IND=Individual
+
+const blakeData = [
+  ["True Spec Golf","WS",101993.5,36930,53396.51,219426,""],
+  ["Chris Cote's Golf Shop","WS",1917,16442,4765.49,17983,""],
+  ["The Golf Guys","WS",6900,11660,9720.89,39853,""],
+  ["The Clubhouse","WS",9711.7,9854,4916.28,18552,""],
+  ["Al's Custom Golf","WS",35237,9689.5,11291.86,53780.55,""],
+  ["Golf MD","WS",0,9365,3730.92,14489,""],
+  ["Golf Plus","WS",8935.5,8193.5,2718.81,12169.5,""],
+  ["Golf Tech Sunnyvale","WS",4935,8067.8,4685.73,17682,""],
+  ["Planet Golf","WS",10157,7187,12744.33,51325.7,""],
+  ["Aspen Golf Direct","WS",10290,5992,14343.01,60492.25,""],
+  ["Worldwide Golf - Edwin Watts","WS",1918,5663,1992.02,7736,""],
+  ["Fitted Fairways","WS",7369.5,5327.4,3323.91,16401.9,""],
+  ["Mike Tomas","IND",0,5292,2804.82,10892.5,""],
+  ["Loggerhead Golf Co","WS",11465.2,4968,1820.78,10600,""],
+  ["Vantage Sports Shop","WS",15800,4864.6,6914.30,33759.74,""],
+  ["Conquest Custom Golf","WS",0,4358,2302.82,10123.5,""],
+  ["Aves Golf","WS",0,4260,1096.95,4260,""],
+  ["Impact Precision Golf","WS",13824,3953,4155.99,16522,""],
+  ["Impact Golf Center","WS",7227,3947,3660.23,14214.5,""],
+  ["Hodson Golf","WS",4139,3942,3056.78,17488.5,""],
+  ["ADS Golf Inc","WS",989,3806.5,2097.34,8145,""],
+  ["Jeff Shuster Golf","WS",2541,3522,1870.99,8153,""],
+  ["The Clubmaker's Shop","WS",310,3328,1429.90,5728,""],
+  ["Golfio Inc","WS",7326,3251,1856.63,30219.2,""],
+  ["Hornaceks Golf","WS",3854,3001,3269.99,17515.75,""],
+  ["Rich Symington","IND",3795,2945,0,3333,""],
+  ["Peninsula Golf","WS",8125,2943,2380.97,12326.5,""],
+  ["The Golf Station","WS",5072,2810,2648.65,11645.5,""],
+  ["Moon Golf","WS",5745,2769,1351.88,10529,""],
+  ["Stripe Show Club Fitters","WS",5112,2723,2709.42,10702,""],
+  ["Golf USA Omaha","WS",4250,2716,2700.61,11940.82,""],
+  ["Tour Quality Golf","WS",5081,2329,3106.74,12486,""],
+  ["The City Golf LA","WS",1290,2323,768.12,7789,""],
+  ["Sabbath Golf","WS",2123,2105,897.39,12640.95,""],
+  ["Paradise Valley Country Club","GG",0,2016,519.12,4360,""],
+  ["Touchet Golf","WS",0,1848,904.60,3513,""],
+  ["Neuro Force Golf","WS",1892,1837,3659.59,14212,""],
+  ["Tru-Fit Golf Studio","WS",0,1816,1841.90,7153,""],
+  ["Keplers Golf Repair","WS",4614,1738.5,4198.93,17900.5,""],
+  ["Gulf Coast Golf Clubs","WS",1104,1600,2523.37,9799.5,""],
+  ["Nevada Bob's - Gulfport","WS",1510,1545,929.83,4517,""],
+  ["Vitality Golf Academy","WS",0,1473,775.85,4183,""],
+  ["Tom Sovay","WS",1420,1468,4679.10,21265.7,""],
+  ["Ken Schall Golf","WS",2178,1447,1290.59,5204,""],
+  ["Tim Mosel Custom Golf","WS",2885,1445,1747.14,6785,""],
+  ["Newport Indoor Golf","WS",0,1437,716.49,7126,""],
+  ["Ben Giunta","IND",1390,1218,0,11126,""],
+  ["Alameda Golf Works","WS",4110,1186,2285.05,8874,""],
+  ["All About Golf","WS",1330,970,1068.63,4150,""],
+  ["Victory Custom Golf","WS",505,663,1042.88,4050,""],
+  ["Birdie Finish Golf","WS",1815,641,2646.59,10421,""],
+  ["BryanGolf LLC","WS",1170,438,0,2063,""],
+  ["Grips Golf","WS",309,437,3851.17,17355.5,""],
+  ["Music City Golf","WS",413,281,2289.30,8998.5,""],
+  ["Heiser Golf","WS",0,265,647.10,2513,""],
+  ["The Club Fix of TX","WS",4120,196,1469.04,7452.5,""],
+  ["Nevada Bob's - Madison WI","WS",0,140,521.95,2242,""],
+  ["Jeremy Head Golf Shop","WS",314,134,648.64,4820,""],
+  ["Pull the Pin","WS",0,134,0,134,"Account closed"],
+  ["Golf USA - Fayetteville","WS",915,103,2004.64,9450,""],
+  ["Birdies and Blades","WS",0,75,0,5334,""],
+  ["Golf Tech Plano","WS",22847,0,0,0,""],
+  ["No Bogeys Golf","WS",11482,0,10054.84,40359.55,""],
+  ["Jessy James Golf","WS",10694.5,0,0,180,""],
+  ["Rex Golf","WS",9595,0,0,0,""],
+  ["Spillman Golf","WS",7979,0,0,0,""],
+  ["Desert Caddie","WS",7849.5,0,8091.17,37159,""],
+  ["First Tee Golf Shop","WS",7612.5,0,0,13401,""],
+  ["Novo Golf","WS",7373,0,0,393,""],
+  ["Your Golf Superstore","WS",3915,0,9152.31,34537,""],
+  ["Pebblehurst","WS",3051,0,2970.52,11935,""],
+  ["Ben Giunta - The Tour Van","WS",2745,0,2253.90,0,""],
+  ["Gott Golf Custom Club Fitting","WS",1855,0,3389.15,13161.75,""],
+  ["Nevada Bob's - Jackson","WS",1095,0,1224.41,5445,""],
+  ["Golf Discount","WS",804,0,1320.95,6454.4,""],
+  ["The Golf Stable","WS",740,0,430.80,1673,""],
+  ["The Complete Golfer","WS",590,0,686.50,2666,""],
+  ["Greg Rogers Golf Performance","WS",479,0,2084.72,12742.25,""],
+  ["Flagstick Golf Club","WS",385,0,2210.38,8166,""],
+  ["Olympic Golf","WS",345,0,705.29,2763,""],
+  ["Bear's Virtual Golf","WS",175,0,1620.91,6294.8,""],
+  ["The Golf Ranch","WS",134,0,3160.49,12569.24,""],
+  ["Flagstick Golf Performance","WS",101,0,1460.80,6390,""],
+];
+
+const jordanData = [
+  ["Fairway Golf San Diego","WS",55525.25,21101,21947.49,84903.15,""],
+  ["Hoo Golf","WS",29457,14982,21504.57,86571.65,""],
+  ["Embers Golf","WS",24654,8534,12899.33,57415.92,""],
+  ["Royal Vista Golf Club Pro Shop","WS",24314.5,108,6200.60,31223,""],
+  ["Urban Golf Performance","WS",14879.8,10754,12584.57,51138.6,""],
+  ["Golf Elite","WS",13906,6645,26322.41,115557.95,""],
+  ["Shaft Worx Golf","WS",13858,0,0,0,""],
+  ["The Golf Bench","WS",13811,3821,5665.97,25299.5,""],
+  ["GolfTown NY","WS",12652,8046,6360,28577.8,""],
+  ["Erickson's Professional Custom Clubs","WS",11023,7628,3227.25,12533,""],
+  ["Worldwide Golf - Edwin Watts","WS",8641,892.5,1992.02,7736,""],
+  ["13 Golf LLC","WS",8491,12782,7981.8,34002.4,""],
+  ["Illini Golf","WS",8397,0,0,0,""],
+  ["JD's Clubs","WS",7378,15039,6231.21,24354,""],
+  ["Pure Science Golf","WS",6402,0,0,0,""],
+  ["Twin Works","WS",6047,6637,5129.18,20525.4,""],
+  ["Barton Creek Fitting Studio","WS",5396,108,1957.77,9819,""],
+  ["Reflex Golf LLC","WS",5374.9,6235.5,2479.60,10028.5,""],
+  ["Black Diamond Golf Academy","WS",5329,918,6840.58,25813.5,""],
+  ["TD Golf Studio","WS",5228,0,1676.07,7184,""],
+  ["Scratch Lab Golf","WS",5123,0,0,0,""],
+  ["JD Golf Plus (Intl)","WS",4972.7,0,3256.34,15213,""],
+  ["Plaza Golf","WS",4589.34,0,1430.03,12241.75,""],
+  ["Titan Golf","WS",4501,3590,7288.26,27502.85,""],
+  ["The Golf Spot CA","WS",4188,3367,1290.59,5757,""],
+  ["HILux Golf Studio","WS",3966,510,2421.53,11198,""],
+  ["Whitmoor Country Club","GG",3569,0,0,0,""],
+  ["Golf Trading Post","WS",3319,3480,2366.17,10401,""],
+  ["Best Golf Trade & Management","WS",3227.5,2263,2250.81,10103.8,""],
+  ["The Golf Performance Center","WS",2951.5,0,2242.57,9246,""],
+  ["The Golf Factory","WS",2936,128,2088.32,8110,""],
+  ["Wilshire Golf and Resort","WS",2745,0,0,24727,""],
+  ["Leading Edge Golf","WS",2689,133,1512.04,5872,""],
+  ["MK Golf","WS",2664,5209.5,3663.58,12907.5,""],
+  ["DK Golf Enterprises","WS",2627,690,661.77,2570,""],
+  ["Golf Liberty","WS",2599,0,0,2119.5,""],
+  ["JT Custom Golf Clubs","WS",2412,201,3384.07,15268,""],
+  ["CAD Par-Tee Golf","WS",2345,3202,4780.47,18039.5,""],
+  ["The Vintage Club","GG",2274,0,0,0,""],
+  ["T & R Golf","WS",2271,2314,595.86,2707,""],
+  ["JKWG Golf Inc","WS",2119.5,3789,2583.76,10133.5,""],
+  ["Kevin Farrell","IND",2113,0,0,0,""],
+  ["The Golf Meister","WS",2082,265,3299.86,12815,""],
+  ["Beeco Golf","WS",2044,1289,1449.98,13392.56,""],
+  ["Custom Golf Creations","WS",2015,0,1401.32,5442,""],
+  ["Merrifield Golf","WS",1989,1826.5,2844.22,11951.5,""],
+  ["Riverside Country Club","GG",1961,0,0,0,""],
+  ["Golden Golf Mart","WS",1860,8300,4836.25,22262,""],
+  ["Apogee Golf Club","GG",1736,0,0,4273,""],
+  ["The Golf Club Trader","WS",1695,0,865.97,4338,""],
+  ["Marc's Golf Service","WS",1686,3900,1275.91,6898,""],
+  ["Del Rio Country Club","GG",1649,0,0,1173,""],
+  ["The Golf Lab","WS",1587,23178.5,11199.83,50206.33,""],
+  ["Bob Sailer Golf","WS",1384,0,0,1211,""],
+  ["Austad's Golf Inc","WS",1369,1544,935.76,3634,""],
+  ["Dream Golf","WS",1325,5275,6785.59,26636,""],
+  ["Lonnie Poole Golf Course","WS",1309,0,1465.18,5690,""],
+  ["Advanced Dynamic Golf Performance","WS",1271,1263,961.38,3733.5,""],
+  ["The Proshop of Miami","WS",1205,4085,3603.20,13993,""],
+  ["Annandale Golf","WS",1185,108,0,1491,""],
+  ["Pure Golf Enterprises","WS",1150,0,0,265,""],
+  ["Golf Headquarters Midland","WS",1136,1263,779.71,3028,""],
+  ["Kustom Clubs Fitting Center","WS",1121,817,0,2285,""],
+  ["Chauvin Golf","WS",1030,0,925.20,8742,""],
+  ["Josh","IND",1019,0,0,0,""],
+  ["Indianwood Golf & Country Club","GG",889,0,0,0,""],
+  ["Miles of Golf","WS",769,0,0,1163,""],
+  ["Dutchman's Pipe Club","GG",760,0,0,820,""],
+  ["Oak Pointe Country Club","GG",745,0,0,711.5,""],
+  ["Integrity Golf Performance","WS",658,4728,4366.83,17793.6,""],
+  ["Genuine Golf","WS",650,0,0,1460,""],
+  ["Parker Smith","IND",609,0,0,0,""],
+  ["California Club Works","WS",550,3330,2262.91,10402,""],
+  ["D'Lance Golf","WS",501,285,959.19,4779.5,""],
+  ["Tour Proven Golf","WS",453,7394,3229.82,12543,""],
+  ["LMB Golf","WS",0,2265,2620.06,11340,"DATA ERROR — source cell invalid"],
+  ["Zona Golf Argentina","WS",423,987,4270.21,16467,""],
+  ["Dan Ostrin","IND",357.5,0,0,2177.5,""],
+  ["Glen Cove Trading Co","WS",335,0,621.86,2415,""],
+  ["MW Golf","WS",335,0,693.96,2950,""],
+  ["Dallas Golf Shop","WS",313,3522,906.91,3522,""],
+  ["Jupiter Hills Country Club","GG",290,0,0,1219,""],
+  ["Idaho Golf Partners - TimberStone","GG",289,0,0,0,""],
+  ["DogHouse Golf Co","WS",250,880,966.14,3752,""],
+  ["DD Custom Golf","WS",217,1536,395.52,1536,""],
+  ["Fit 2 Score","WS",215,0,0,1225,""],
+  ["Precise Golf Club Repair & Fitting","WS",201,80,0,80,""],
+  ["Golf Hunter LLC","WS",190,0,700.4,7212.35,""],
+  ["Perfect Lies Golf","WS",187,0,0,199,""],
+  ["Golf 1600 Inc","WS",159,9078,3532.39,13718,""],
+  ["GolfTec North Vancouver","WS",159,951,478.18,6021,""],
+  ["Shell Bay","GG",139,1845,0,5379,""],
+  ["Shadow Valley Country Club","GG",139,0,0,4097,""],
+  ["Victoria Golf Performance Project","WS",136,0,1635.90,6353,""],
+  ["Aloha Golf Center","WS",129,1025,2397.07,12687,""],
+  ["Studio Golf El Paso","WS",116,1138,2455.26,9535,""],
+  ["Ronnie's Golf Club Repair","WS",116,442,494.53,1920.5,""],
+  ["21st Golf Technology","WS",116,366,0,1041,""],
+  ["Courtnay's Custom Clubs","WS",116,108,0,528,""],
+  ["5 Star Custom Golf","WS",116,0,0,1392,""],
+  ["Golf ETC Granbury","WS",116,0,0,740,""],
+  ["Inland Golf","WS",114,1255.5,935.11,5210.5,""],
+  ["Golf Mecca","WS",91.5,14214,4535.48,17115,""],
+  ["T&D Custom Golf","WS",80,2789,2425.65,9420,""],
+  ["Abbo's Clubworks & Repair","WS",31,1791,506.25,1966,""],
+  ["Tee Box Franchising","WS",0,4954,1275.66,4954,""],
+  ["Pinegrove Country Club","GG",0,3330,872.92,3390,""],
+  ["Pro Am Golf","WS",0,2911,964.34,4260,""],
+  ["Alberta Golf Works","WS",0,2239,2773.60,10771.25,""],
+  ["Golf Progress Hub","WS",0,2094,867.52,3369,""],
+  ["Edge Golf","WS",0,2053,670.53,2604,""],
+  ["Summit Golf","WS",0,1988,817.05,4363,""],
+  ["Swing Factory Windsor","WS",0,1612.86,941.13,3654.86,""],
+  ["McMahon Golf","WS",0,1325,1916.11,10116.2,""],
+  ["Smash Factory","WS",0,1064,0,1419,""],
+  ["GolfDom","WS",0,1005,1313.51,5101,""],
+  ["U Golf LLC","WS",0,263,0,297,""],
+  ["Izett Golf","WS",0,201,788.21,3061,""],
+  ["The Golf Loft","WS",0,133,0,1211,""],
+  ["Windmill Golf Center","WS",0,108,828.12,3216,""],
+];
+
+const codyData = [
+  ["Club Champion HQ","WS",135238.5,163772,105179.63,450803.9,""],
+  ["Golf Galaxy","WS",11355,98661,31487.38,120179,""],
+  ["PGA Tour Superstore Drop Ship","D2C",36094,35307,0,124585,""],
+  ["The Peoples Clubs","WS",57927.7,25970,31126.86,124313.75,""],
+  ["Usher Golf","WS",18007,13742,20501.67,77349.44,""],
+  ["Golf USA - Oklahoma City","WS",7685,13082,6676.68,53458,""],
+  ["Golf Town Canada","WS",12073.6,9758,8128.21,35417.5,""],
+  ["My Club Maker","WS",14475,8984.5,7994.43,31865.65,""],
+  ["2nd Swing Golf","WS",6932,6901,6521.39,27788,""],
+  ["Pajamas Golf","WS",1019,6623,5535.32,22329,""],
+  ["Club Champion / TXG","WS",0,5848,3621.74,14368,""],
+  ["Golf Galaxy - Direct to Consumer","D2C",0,3417,879.88,3417,""],
+  ["8AM Golf - Direct to Consumer","D2C",0,3012,2639.89,10252,""],
+  ["Aaron Moody","IND",827,2367.8,4640.63,17511.8,""],
+  ["Cool Clubs HQ","WS",495,1325,0,2330,""],
+  ["Ware's Golf","WS",853,426,1123.21,4882,""],
+  ["PGA Tour Superstore","WS",0,279,0,44222,""],
+  ["Club Champion Employee PUD","D2C",0,171,0,171,""],
+  ["Project Swing LLC","WS",53948,0,13105.66,59436.29,""],
+  ["Amble Clothing","WS",2981,0,0,0,""],
+  ["Worldwide Golf - Edwin Watts","WS",1680,0,1992.02,7736,""],
+  ["Grass Clippings","GG",1455,0,1490.15,8428.1,""],
+  ["Golf Town Canada PUD","WS",1130,0,0,631,""],
+];
+
+// ═══════════════════════════════════════════════════ HELPERS
+const fmt$ = v => v===null||v===undefined ? '—' :
+  ('$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}));
+const fmtChg = v => {
+  if(v===null||v===undefined) return {str:'—',cls:'neutral'};
+  const abs = Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});
+  return v>=0 ? {str:'+$'+abs,cls:'pos'} : {str:'−$'+abs,cls:'neg'};
+};
+const fmtPct = v => {
+  if(v===null) return {str:'New',cls:'new'};
+  if(v==='ERR') return {str:'ERR',cls:'neutral'};
+  const p = (v*100).toFixed(1);
+  return v>0 ? {str:'+'+p+'%',cls:'pos'} : {str:p+'%',cls:v<-0.5?'neg':'neutral'};
+};
+
+function getTier(q1,py,budget,pctChange){
+  if(pctChange==='ERR') return {key:'ontrack',label:'Data Error',cls:'tier-ontrack'};
+  const isNew = py===0 && q1>0;
+  const isChurned = q1===0 && py>0;
+  const isInactive = q1===0 && py===0;
+  if(isInactive) return {key:'inactive',label:'No Activity',cls:'tier-inactive'};
+  if(isChurned)  return {key:'churned',label:'Churned/Lost',cls:'tier-churned'};
+  if(isNew)      return {key:'new',label:'New Win',cls:'tier-new'};
+  const pctBgt = budget>0 ? q1/budget : null;
+  const pct    = py>0 ? (q1-py)/py : null;
+  if(pctBgt!==null && pctBgt>=1.5 && pct!==null && pct>0)
+    return {key:'star',label:'⭐ Star',cls:'tier-star'};
+  if(pct!==null && pct>0 && (pctBgt===null||pctBgt>=1.0))
+    return {key:'strong',label:'📈 Strong',cls:'tier-strong'};
+  if(pct!==null && pct>=-0.1 && pct<=0)
+    return {key:'watch',label:'⚠️ Watch',cls:'tier-watch'};
+  if(pct!==null && pct<-0.1 || (pctBgt!==null && pctBgt<0.5))
+    return {key:'risk',label:'🔴 At Risk',cls:'tier-risk'};
+  return {key:'ontrack',label:'On Track',cls:'tier-ontrack'};
+}
+
+function budgetBar(q1,budget){
+  if(!budget||budget===0) return '<span class="bgt-pct na">—</span>';
+  const r = q1/budget;
+  const pct = (r*100).toFixed(0);
+  const fillW = Math.min(r*100,100);
+  const fillColor = r>=1?'var(--green)':r>=0.75?'var(--amber)':'var(--red)';
+  const cls = r>=1?'over':r>=0.75?'near':'under';
+  return `<div class="bgt-wrap">
+    <div class="bgt-bar"><div class="bgt-fill" style="width:${fillW}%;background:${fillColor}"></div></div>
+    <span class="bgt-pct ${cls}">${pct}%</span>
+  </div>`;
+}
+
+function typeTag(t){
+  const map={WS:'tag-ws',GG:'tag-gg',D2C:'tag-d2c',IND:'tag-ind'};
+  return `<span class="type-tag ${map[t]||'tag-ind'}">${t}</span>`;
+}
+
+// ═══════════════════════════════════════════════════ BUILD ROWS
+function buildRows(repId, rawData){
+  const tbody = document.getElementById('tbody-'+repId);
+  tbody.innerHTML = '';
+  rawData.forEach((row,i)=>{
+    const [name,type,q1,py,budget,pyTotal,notes] = row;
+    const isNew = py===0 && q1>0;
+    const isChurned = q1===0 && py>0;
+    const pctChange = isNew ? null : (py>0 ? (q1-py)/py : 'ERR');
+    const tier = getTier(q1,py,budget,pctChange);
+    const chg = fmtChg(q1-py);
+    const pct = fmtPct(pctChange);
+
+    // clean name from CAD_ prefix
+    const cleanName = name.replace(/^CAD_/,'');
+
+    const tr = document.createElement('tr');
+    tr.dataset.tier = tier.key;
+    tr.dataset.name = cleanName.toLowerCase();
+    tr.dataset.q1 = q1;
+    tr.dataset.py = py;
+    tr.dataset.chg = q1-py;
+    tr.dataset.pctChange = pctChange===null?999:(pctChange==='ERR'?0:pctChange);
+    if(tier.key==='inactive'||tier.key==='churned') tr.classList.add('tier-zero');
+
+    tr.innerHTML = `
+      <td class="acct-name">${cleanName}${typeTag(type)}${notes?`<span class="note-chip">${notes}</span>`:''}
+        ${name.startsWith('CAD_')?'<small style="color:var(--sub2);font-size:9px">🍁 Canada</small>':''}</td>
+      <td class="num ${q1>0?'':'neutral'}">${q1>0?fmt$(q1):'—'}</td>
+      <td class="num neutral">${py>0?fmt$(py):'—'}</td>
+      <td class="num ${chg.cls}">${chg.str}</td>
+      <td class="num ${pct.cls}">${pct.str}</td>
+      <td>${budgetBar(q1,budget)}</td>
+      <td class="num neutral">${pyTotal>0?fmt$(pyTotal):'—'}</td>
+      <td><span class="tier-badge ${tier.cls}">${tier.label}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  updateCount(repId);
+}
+
+// ═══════════════════════════════════════════════════ FILTER & SORT
+const activeFilters = {blake:'all', jordan:'all', cody:'all'};
+const activeSearch  = {blake:'',   jordan:'',     cody:''};
+const sortState = {};
+
+function applyVisibility(repId){
+  const filt = activeFilters[repId];
+  const srch = activeSearch[repId].toLowerCase();
+  const rows = document.querySelectorAll(`#tbody-${repId} tr`);
+  rows.forEach(r=>{
+    const matchFilt = filt==='all' || r.dataset.tier===filt;
+    const matchSrch = !srch || r.dataset.name.includes(srch);
+    r.classList.toggle('hidden', !(matchFilt && matchSrch));
+  });
+  updateCount(repId);
+}
+
+function filterTable(repId, val){
+  activeSearch[repId] = val;
+  applyVisibility(repId);
+}
+
+function setFilter(repId, tier, btn){
+  activeFilters[repId] = tier;
+  document.querySelectorAll(`#filters-${repId} .filter-btn`).forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyVisibility(repId);
+}
+
+function updateCount(repId){
+  const all = document.querySelectorAll(`#tbody-${repId} tr`).length;
+  const vis = document.querySelectorAll(`#tbody-${repId} tr:not(.hidden)`).length;
+  document.getElementById('count-'+repId).textContent =
+    `Showing ${vis} of ${all} accounts`;
+}
+
+function sortTable(repId, colIdx){
+  const tbody = document.getElementById('tbody-'+repId);
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const key = repId+'_'+colIdx;
+  sortState[key] = sortState[key]==='asc'?'desc':'asc';
+  const asc = sortState[key]==='asc';
+
+  // Update header classes
+  const ths = document.querySelectorAll(`#table-${repId} thead th`);
+  ths.forEach((th,i)=>{
+    th.classList.remove('sort-asc','sort-desc');
+    if(i===colIdx) th.classList.add(asc?'sort-asc':'sort-desc');
+  });
+
+  rows.sort((a,b)=>{
+    let av, bv;
+    if(colIdx===0){ av=a.dataset.name; bv=b.dataset.name; }
+    else if(colIdx===1){ av=parseFloat(a.dataset.q1)||0; bv=parseFloat(b.dataset.q1)||0; }
+    else if(colIdx===2){ av=parseFloat(a.dataset.py)||0; bv=parseFloat(b.dataset.py)||0; }
+    else if(colIdx===3){ av=parseFloat(a.dataset.chg)||0; bv=parseFloat(b.dataset.chg)||0; }
+    else if(colIdx===4){ av=parseFloat(a.dataset.pctChange)||0; bv=parseFloat(b.dataset.pctChange)||0; }
+    else if(colIdx===6){ av=parseFloat(a.querySelector('td:nth-child(7)')?.textContent?.replace(/[$,—]/g,'')||0); bv=parseFloat(b.querySelector('td:nth-child(7)')?.textContent?.replace(/[$,—]/g,'')||0); }
+    else if(colIdx===7){ av=a.dataset.tier||''; bv=b.dataset.tier||''; }
+    else return 0;
+    if(typeof av==='string') return asc?av.localeCompare(bv):bv.localeCompare(av);
+    return asc?av-bv:bv-av;
+  });
+  rows.forEach(r=>tbody.appendChild(r));
+}
+
+// ═══════════════════════════════════════════════════ TABS
+function showTab(id){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    if(b.textContent.toLowerCase().includes(id)||
+      (id==='summary'&&b.textContent.includes('TEAM'))||
+      (id==='blake'&&b.textContent.includes('BLAKE'))||
+      (id==='jordan'&&b.textContent.includes('JORDAN'))||
+      (id==='cody'&&b.textContent.includes('CODY')))
+      b.classList.add('active');
+  });
+}
+
+// ═══════════════════════════════════════════════════ INIT
+buildRows('blake', blakeData);
+buildRows('jordan', jordanData);
+buildRows('cody', codyData);
+
+// Default sort: Q1 Sales descending
+sortTable('blake',1); sortTable('blake',1);
+sortTable('jordan',1); sortTable('jordan',1);
+sortTable('cody',1); sortTable('cody',1);
+</script>
+</body>
+</html>
